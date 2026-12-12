@@ -10,7 +10,7 @@ One post per idea; every number in a post comes from an executed notebook in thi
 
 | study | post | notebooks |
 |---|---|---|
-| World models | What is a world model? *(coming soon)* | none: the post discusses Ha and Schmidhuber (2018) and LeCun (2022) |
+| World models | [What is a world model?](https://danielebellavista.substack.com/p/what-is-a-world-model) | none: the post discusses Ha and Schmidhuber (2018) and LeCun (2022) |
 
 ## What is here
 
