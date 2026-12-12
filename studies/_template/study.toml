@@ -1,0 +1,7 @@
+name = "template"            # must equal the folder name
+title = "Title of the study"
+description = "One sentence: what the study wants to understand."
+status = "draft"             # draft | active | archived
+visibility = "public"        # public | private: private studies stay out of the export (add their folders to publish/manifest.toml `exclude`)
+member = ""                  # workspace member with the study's code, if any (e.g. packages/approssimazioni-<name>)
+# Folders, relative to this file: notebooks (generated), notebook_cells (their source), reports (findings), publications (private: plan, drafts, figures, social).

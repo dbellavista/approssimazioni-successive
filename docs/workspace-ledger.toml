@@ -1,0 +1,13 @@
+namespace = "approssimazioni"
+
+[[members]]
+path = "packages/approssimazioni-core"
+distribution = "approssimazioni-core"
+module = "approssimazioni.core"
+allows = []
+
+[[members]]
+path = "packages/approssimazioni-world-models"
+distribution = "approssimazioni-world-models"
+module = "approssimazioni.world_models"
+allows = ["approssimazioni-core"]

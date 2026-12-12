@@ -1,0 +1,36 @@
+[project]
+name = "approssimazioni-workspace"
+version = "0.1.0"
+description = "Approssimazioni successive: learning tech and AI topics by building them, one study at a time"
+requires-python = ">=3.14"
+dependencies = []
+
+[tool.uv]
+package = false
+default-groups = ["dev", "notebooks"]
+
+[tool.uv.workspace]
+members = ["packages/*", "apps/*"]
+
+[tool.uv.sources]
+approssimazioni-core = { workspace = true }
+approssimazioni-world-models = { workspace = true }
+
+[dependency-groups]
+dev = ["invoke>=2.2,<3", "ruff>=0.14,<1", "ty>=0.0.49,<1", "pytest>=8,<10", "packaging>=24,<27"]
+# Notebook runtime: kernel, execution and plotting shared by every study.
+notebooks = ["jupyterlab>=4.4", "ipykernel>=7", "nbconvert>=7.16", "matplotlib>=3.10"]
+
+[tool.ruff]
+target-version = "py314"
+line-length = 88
+extend-exclude = ["studies/*/notebooks"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["approssimazioni", "tasks"]
+
+[tool.ty.src]
+include = ["tasks", "scripts"]

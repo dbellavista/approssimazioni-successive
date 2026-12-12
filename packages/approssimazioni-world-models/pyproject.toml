@@ -1,0 +1,23 @@
+[project]
+name = "approssimazioni-world-models"
+version = "0.1.0"
+description = "Code of the world models study: reusable pieces behind its notebooks"
+requires-python = ">=3.14"
+dependencies = ["approssimazioni-core", "numpy>=2.3", "torch>=2.9"]
+
+[build-system]
+requires = ["uv_build>=0.13.7,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "approssimazioni.world_models"
+
+[tool.uv.sources]
+approssimazioni-core = { workspace = true }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--import-mode=importlib", "-ra"]
+
+[tool.ty.src]
+include = ["src", "tests"]
