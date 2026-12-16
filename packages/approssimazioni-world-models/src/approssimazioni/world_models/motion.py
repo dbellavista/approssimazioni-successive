@@ -49,14 +49,30 @@ class Predictor(nn.Module):
         return self.predictor(self.encoder(context))
 
 
-def spread_penalty(embedding: Tensor) -> Tensor:
+@dataclass(frozen=True)
+class LossWeights:
+    """Weights of the joint-embedding loss: prediction error, variance floor and covariance."""
+
+    prediction: float = 1.0
+    variance: float = 10.0
+    covariance: float = 1.0
+
+
+# VICReg's lambda = mu = 25, nu = 1 (Bardes, Ponce and LeCun, 2022, section 4.2), divided by 25.
+# The prediction weight is EMBEDDING_SIZE because F.mse_loss averages over the embedding
+# dimensions that the paper's invariance term sums.
+VICREG_WEIGHTS = LossWeights(prediction=EMBEDDING_SIZE, variance=1.0, covariance=1 / 25)
+
+
+def spread_penalty(embedding: Tensor, weights: LossWeights = LossWeights()) -> Tensor:
     """Variance floor and off-diagonal covariance penalty inspired by VICReg."""
     centered = embedding - embedding.mean(dim=0)
     covariance = centered.T @ centered / (len(embedding) - 1)
     diagonal = covariance.diagonal()
     variance_loss = (1 - (diagonal + 1e-4).sqrt()).relu().mean()
     off_diagonal = covariance - diagonal.diag()
-    return 10 * variance_loss + off_diagonal.square().sum() / embedding.shape[1]
+    covariance_loss = off_diagonal.square().sum() / embedding.shape[1]
+    return weights.variance * variance_loss + weights.covariance * covariance_loss
 
 
 def position_error(predicted: Tensor, actual: Tensor) -> float:
@@ -104,6 +120,7 @@ def run_prediction(
     steps: int = 500,
     regularize: bool = True,
     probe_encoder: bool = False,
+    weights: LossWeights = LossWeights(),
 ) -> Result:
     """Train without position labels, then evaluate on independent trajectories."""
     if objective not in {"pixel", "embedding"}:
@@ -128,9 +145,13 @@ def run_prediction(
             loss = F.mse_loss(prediction, batch[:, -1])
         else:
             target = model.encoder(batch[:, 2:])
-            loss = F.mse_loss(prediction, target)
+            loss = weights.prediction * F.mse_loss(prediction, target)
             if regularize:
-                loss = loss + spread_penalty(context) + spread_penalty(target)
+                loss = (
+                    loss
+                    + spread_penalty(context, weights)
+                    + spread_penalty(target, weights)
+                )
         optimizer.zero_grad(set_to_none=True)
         loss.backward()
         optimizer.step()

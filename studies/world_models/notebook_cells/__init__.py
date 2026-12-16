@@ -85,6 +85,63 @@ ax.set(xlabel="Observation noise (Gaussian standard deviation)",
        ylabel="Held-out position error (cells)", ylim=(0, None))
 ax.legend()
 plt.show()
+""",
+        ),
+        (
+            "md",
+            """## How readable is the input?
+
+Both models must find the point in the two context frames before they can
+predict it. We count how often the true cell is the brightest cell of a noisy
+frame, for one frame and for both context frames, on 100000 fresh trajectories.
+This uses no model. When the direction cannot be read, guessing that the point
+did not move costs 2 cells, the same as the average of guessing either direction
+from a correctly located point (0 or 4 cells).
+""",
+        ),
+        (
+            "code",
+            """from approssimazioni.world_models.motion import trajectories
+
+sample = trajectories(100_000, torch.Generator().manual_seed(0))
+print("noise   brightest is the point: one frame   both context frames")
+for noise in noise_levels:
+    found = sample.frames(noise)[:, :2].argmax(dim=-1) == sample.positions[:, :2]
+    print(f"{noise:4.2f}    {found[:, 1].float().mean():.3f}"
+          f"                              {found.all(dim=1).float().mean():.3f}")
+""",
+        ),
+        (
+            "md",
+            """## Penalty balance
+
+The embedding loss above adds the prediction MSE to a variance floor with weight 10
+and a covariance term with weight 1, on both windows. VICReg (Bardes, Ponce and
+LeCun, 2022, section 4.2) weights its invariance and variance terms equally,
+λ = μ = 25 with ν = 1, and reports unstable training for very different λ and μ
+(appendix D.4). Its invariance term sums squared differences over the embedding
+dimensions, while MSE averages them, so relative to the paper our variance term is
+160 times heavier. We repeat the embedding runs with the paper's balance, rescaled
+to MSE: prediction 16, variance 1, covariance 1/25. Everything else is unchanged.
+""",
+        ),
+        (
+            "code",
+            """from approssimazioni.world_models.motion import VICREG_WEIGHTS
+
+for seed in seeds:
+    for noise in noise_levels:
+        results["embedding, VICReg balance", noise].append(
+            run_prediction("embedding", noise, seed, device, weights=VICREG_WEIGHTS))
+
+print("noise   objective                   mean error   seed SD   embedding SD")
+for noise in noise_levels:
+    for objective in ("embedding", "embedding, VICReg balance"):
+        group = results[objective, noise]
+        errors = [run.motion_error for run in group]
+        spread = mean(run.embedding_std for run in group)
+        print(f"{noise:4.2f}    {objective:25s}   {mean(errors):.4f}       "
+              f"{stdev(errors):.4f}    {spread:.3f}")
 print(f"Elapsed: {perf_counter() - started:.1f} s")
 """,
         ),

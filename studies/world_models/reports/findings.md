@@ -24,6 +24,21 @@ persistence. The pixel objective can average away zero-mean independent noise.
 At high noise levels, both context frames are also harder to read. The experiment
 compares two implementations on this synthetic distribution. The target windows,
 output sizes and regularization differ, so it leaves the cause of the gap open.
+The regularization is also weighted far more heavily than in VICReg: relative to
+the paper's invariance term, the notebook's variance weight is 160 and its
+covariance weight 16, against 1 and 0.04 in the paper (λ = μ = 25, ν = 1), whose
+appendix D.4 reports unstable training with very different λ and μ.
+Repeating the embedding runs with the paper's balance (prediction 16, variance 1,
+covariance 1/25 against MSE) made them worse: 2.7907 cells at noise 0.45 and
+1.4334 (seed SD 1.1814) without noise, while the context embeddings' mean standard
+deviation fell from 1.068 to 0.107 at 0.45. On this ring the heavier penalty is
+what keeps the embedding predictor from drifting towards collapse.
+
+Input readability limits both models. On 100000 trajectories, the point is the
+brightest cell of a noisy frame 71.0% of the time at noise 0.45 and 44.9% at 0.70,
+and of both context frames 50.6% and 20.1%. When the direction is unreadable,
+persistence costs the same 2 cells as guessing a direction from a located point,
+so at 0.70 the comparison mostly measures readability.
 
 ## A low loss can come from nearly constant embeddings
 
@@ -43,8 +58,10 @@ The raw embedding MSE depends on the scale of the learned coordinates. The posit
 probe has a common scale across both objectives. The probing targets in this
 notebook differ from notebook 01, which probes the predictor output.
 
-Both notebooks ran on an Apple silicon machine with the MPS backend and PyTorch
-2.15.0. Elapsed notebook time was 19.4 s and 4.4 s, respectively. Each model
+Notebook 01 last ran on the GPU workstation (CUDA, PyTorch 2.15.0+cu132) in 27.8 s;
+its first table matched the earlier Apple silicon (MPS) run to four decimals.
+Notebook 02 ran on an Apple silicon machine with the MPS backend and PyTorch 2.15.0
+in 4.4 s. Each model
 trained on 4096 synthetic trajectories with 4508 or 4768 parameters. The learned
 models received no position labels. Position labels were used for the probes on
 a separate 1024-trajectory dataset and to score a further 2048 trajectories.
