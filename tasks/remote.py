@@ -24,7 +24,8 @@ def _remote_command(
     for name in names:
         selection.extend(["--name", name])
     paths = [f"studies/{study}/notebooks/{name}.ipynb" for name in names]
-    # Stdout carries only the output archive. Keep task logs on stderr.
+    # Stdout carries only the output archive. Keep task logs on stderr, and give the
+    # tasks no stdin: the rest of the input archive (tar padding) would reach them.
     uv_directory = Path(uv).parent
     commands = [
         "set -eu",
@@ -39,13 +40,13 @@ def _remote_command(
                 f"STUDY_RUN_ENVIRONMENT={environment}",
             ]
         ),
-        shlex.join([uv, "sync", "--locked", "--all-packages"]) + " >&2",
+        shlex.join([uv, "sync", "--locked", "--all-packages"]) + " >&2 </dev/null",
         shlex.join(
             [uv, "run", "--no-sync", "inv", "notebooks.build", *selection, "--force"]
         )
-        + " >&2",
+        + " >&2 </dev/null",
         shlex.join([uv, "run", "--no-sync", "inv", "notebooks.execute", *selection])
-        + " >&2",
+        + " >&2 </dev/null",
         shlex.join(["tar", "-cf", "-", "--", *paths]),
     ]
     if uv_directory.is_absolute():
